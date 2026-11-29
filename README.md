@@ -77,7 +77,7 @@ O chat só abre nos domínios informados. Sem o pacote, o Rastro não sabe quem 
 ## Requisitos
 
 - PHP 8.3 ou mais novo
-- Laravel 11, 12 ou 13
+- Laravel 13 (também funciona no 11 e no 12)
 - Sessão no grupo `web` (o padrão do Laravel)
 - Para o plugin: Filament 3 ou 4. Para o componente Vue: Inertia com Vue 3, compilado pelo Vite do seu projeto
 - Uma central no [Rastro](https://rastro.support) e uma **chave do site**, criada no painel da central em **Chaves dos sites**
