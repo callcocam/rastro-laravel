@@ -21,6 +21,7 @@ As conversas chegam na caixa de entrada do Rastro, junto com as do WhatsApp e do
 - [Aparência](#aparência)
 - [O que vai junto com a dúvida](#o-que-vai-junto-com-a-dúvida)
 - [Estender o que o atendente vê](#estender-o-que-o-atendente-vê)
+- [Logs do Laravel para o atendente](#logs-do-laravel-para-o-atendente)
 - [Privacidade e LGPD](#privacidade-e-lgpd)
 - [Árvore de dúvidas pela IA](#árvore-de-dúvidas-pela-ia)
 - [Configuração](#configuração)
@@ -387,7 +388,20 @@ Regras:
 - As extensões são calculadas no servidor a cada mensagem do chat, para o usuário logado. Nada vem do navegador.
 - Uma extensão que dá erro é ignorada (e vai para o log com `report()`). O chat nunca cai por causa dela.
 - No máximo 10 itens; rótulo até 60 caracteres e valor até 200; ícone é uma palavra (`a-z`, `0-9`, `-`).
+- Manual completo, com a tela de confirmação e um texto pronto para a sua IA: https://rastro.support/ajuda/mostrar-dados-do-seu-sistema
 - O `url` do `link` é um caminho do próprio site (`/landlord/...`, vira absoluto) ou um endereço no domínio do site, no domínio do `APP_URL` ou num subdomínio deles. Só `https://`, a não ser que o próprio site esteja em `http://` (ambiente local). Outros endereços são descartados.
+
+## Logs do Laravel para o atendente
+
+Com `RASTRO_LOGS=true`, o atendente pode ler, numa conversa, as entradas recentes do log do Laravel do seu sistema. Vem **desligado**.
+
+- **Só a central lê.** Cada pedido é assinado (HMAC-SHA256) com um segredo derivado do `RASTRO_KEY` e vale por 60 segundos. Não precisa de variável nova no `.env`, mas a chave do site precisa ter sido criada a partir de 30/11/2026: chaves antigas não têm o segredo na central.
+- **Só `storage/logs`.** Os arquivos de `logs.files` (padrão `laravel*.log`) são nomes, nunca caminhos. O arquivo é lido de trás para frente, sem carregar tudo na memória.
+- **Filtros:** nível mínimo (`RASTRO_LOGS_LEVEL`), janela (`RASTRO_LOGS_HOURS`), no máximo `logs.max_entries` entradas e, quando a central pede, só as do usuário da conversa (o `userId` que o Laravel põe no contexto das exceções).
+- **Mascarado:** valores das `hidden_keys`, e-mails (fica o domínio), CPF, CNPJ, cartões, `Bearer …`, chaves com cara de chave (`sk-…`, `ghp_…`, JWT, base64 longo), query string de URLs, linhas `NOME=valor` e os valores das variáveis de ambiente sensíveis do servidor. Do stack trace, só os arquivos do projeto, sem `vendor/` e sem argumentos.
+- **Nada fica guardado no Rastro**, só o registro de quem consultou. A empresa escolhe, no painel, se todos os atendentes veem os logs ou só o dono e os admins.
+
+Manual completo, com as extensões: https://rastro.support/ajuda/mostrar-dados-do-seu-sistema
 
 ## Privacidade e LGPD
 
@@ -472,6 +486,9 @@ php artisan vendor:publish --tag=rastro-config
 | `RASTRO_CONTEXT_CACHE`      | cache padrão     | Store de cache do rastro (por exemplo, `redis`)                    |
 | `RASTRO_CONTEXT_MIDDLEWARE` | `true`           | Coloca o middleware do rastro no grupo `web`                       |
 | `RASTRO_CONTEXT_LOG_LEVEL`  | `error`          | A partir de qual nível o log entra no rastro. Vazio desliga        |
+| `RASTRO_LOGS`               | `false`          | Deixa o atendente ler o log do Laravel (veja [Logs do Laravel para o atendente](#logs-do-laravel-para-o-atendente)) |
+| `RASTRO_LOGS_LEVEL`         | `warning`        | Nível mínimo das entradas de log lidas                             |
+| `RASTRO_LOGS_HOURS`         | `24`             | Janela máxima, em horas, da leitura do log                         |
 
 No arquivo de configuração ficam também a lista `context.hidden_keys`, o limite `context.max_events`, o middleware das rotas (`widget.middleware`, padrão `web` e `throttle:60,1`) e o que o `rastro:scan` lê (`scan.*`).
 
@@ -492,6 +509,9 @@ Com `RASTRO_ROUTES=true` (padrão), o pacote registra, com o prefixo `support/wi
 | POST   | `/conversations/{conversation}/close`     | `rastro.widget.close`         |
 | POST   | `/conversations/{conversation}/rating`    | `rastro.widget.rating`        |
 | POST   | `/help/{node}/feedback`                   | `rastro.widget.help.feedback` |
+| GET    | `/logs` (só com `RASTRO_LOGS=true`)       | `rastro.widget.logs`          |
+
+O `/logs` não passa pela sessão: responde só a pedidos assinados pela central e tem o próprio limite (`logs.middleware`, padrão `throttle:10,1`). Não coloque essa rota atrás de login.
 
 O `/rastro-widget.js` é o chat compilado, usado pela tag Blade e pelo plugin do Filament. Ele não passa pela sessão nem pelo limite de requisições, e o navegador guarda o arquivo até a próxima versão do pacote.
 
@@ -559,7 +579,7 @@ Mais ajuda: https://rastro.support/ajuda, ou escreva para contato@rastro.support
 
 ## Para agentes de IA
 
-O pacote traz orientações para o [Laravel Boost](https://github.com/laravel/boost) (`resources/boost`): onde o chat entra em cada tipo de sistema, a regra de não editar o chat nem copiar o `dist/rastro-widget.js` para o projeto, e a skill `rastro-widget-theme`, para ajustar as cores ao sistema. Um agente que instala o chat deve seguir o guia https://rastro.support/ajuda/instalar-o-chat, e um que muda a aparência deve seguir o [CUSTOMIZING.md](CUSTOMIZING.md).
+O pacote traz orientações para o [Laravel Boost](https://github.com/laravel/boost) (`resources/boost`): onde o chat entra em cada tipo de sistema, a regra de não editar o chat nem copiar o `dist/rastro-widget.js` para o projeto, e a skill `rastro-widget-theme`, para ajustar as cores ao sistema. Um agente que instala o chat deve seguir o guia https://rastro.support/ajuda/instalar-o-chat, um que muda a aparência deve seguir o [CUSTOMIZING.md](CUSTOMIZING.md), e um que cria uma extensão deve seguir o manual https://rastro.support/ajuda/mostrar-dados-do-seu-sistema.
 
 ## Desenvolvimento do pacote
 
