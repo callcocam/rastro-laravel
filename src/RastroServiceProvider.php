@@ -9,6 +9,7 @@ use Callcocam\Rastro\Context\RecordLogErrors;
 use Callcocam\Rastro\Context\RecordServerTrail;
 use Callcocam\Rastro\Context\Sanitizer;
 use Callcocam\Rastro\Context\ServerTrail;
+use Callcocam\Rastro\Extensions\ExtensionRegistry;
 use Callcocam\Rastro\Http\WidgetRelayController;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Routing\Router;
@@ -28,6 +29,7 @@ class RastroServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/rastro.php', 'rastro');
 
         $this->app->singleton(ServerTrail::class);
+        $this->app->singleton(ExtensionRegistry::class);
         $this->app->bind(Sanitizer::class, fn () => Sanitizer::fromConfig());
         $this->app->bind(Central::class, fn () => Central::fromConfig());
     }

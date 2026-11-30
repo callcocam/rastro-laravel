@@ -52,6 +52,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | What the support agent sees of this site
+    |--------------------------------------------------------------------------
+    |
+    | Classes implementing Callcocam\Rastro\Extensions\Extension: labels and
+    | values (`info`) or buttons to pages of this site (`link`), worked out for
+    | the user in the chat. Also `Rastro::extend(MyExtension::class)` in a
+    | service provider. Links only to this site; this site authorizes the click.
+    |
+    */
+
+    'extensions' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Project reading (php artisan rastro:scan)
     |--------------------------------------------------------------------------
     |

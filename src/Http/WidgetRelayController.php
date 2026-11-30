@@ -4,6 +4,7 @@ namespace Callcocam\Rastro\Http;
 
 use Callcocam\Rastro\Central;
 use Callcocam\Rastro\Context\ServerTrail;
+use Callcocam\Rastro\Extensions\ExtensionRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -13,12 +14,12 @@ use Illuminate\Support\Facades\Cache;
  * The widget's endpoints on the client site. The
  * browser talks only to this site — same origin, its session and login —
  * and this relays to the support central with the shared key, adding who is
- * logged in and the server trail of the visitor's session. Nothing is
- * stored here.
+ * logged in, the server trail of the visitor's session and the site's
+ * extensions for that user. Nothing is stored here.
  */
 class WidgetRelayController extends Controller
 {
-    public function __construct(protected Central $central, protected ServerTrail $trail) {}
+    public function __construct(protected Central $central, protected ServerTrail $trail, protected ExtensionRegistry $extensions) {}
 
     /**
      * The central's texts and help tree (cached a minute) plus, for a
@@ -96,6 +97,8 @@ class WidgetRelayController extends Controller
             $body['server_events'] = config('rastro.context.enabled', true) && $request->hasSession()
                 ? $this->trail->recent($request->session()->getId())
                 : [];
+            // Worked out here, never taken from the browser.
+            $body['extensions'] = $this->extensions->for($request->user(), $request);
         }
 
         $response = $this->central->send($method, $path, $body, array_filter([
