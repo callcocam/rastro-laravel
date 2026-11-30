@@ -136,7 +136,7 @@ it('keeps links on this site only', function (string $url, ?string $expected) {
     'subdomain of the app' => ['https://cooasgo.plannerate.test/x', 'https://cooasgo.plannerate.test/x'],
     'other domain' => ['https://evil.test/x', null],
     'look-alike domain' => ['https://evilplannerate.test/x', null],
-    'plain http' => ['http://plannerate.test/x', null],
+    'plain http (site on http, local)' => ['http://plannerate.test/x', 'http://plannerate.test/x'],
     'protocol-relative' => ['//evil.test/x', null],
     'javascript' => ['javascript:alert(1)', null],
 ]);
@@ -163,4 +163,26 @@ it('limits the number of items and the length of the texts', function () {
         ->and(mb_strlen($extensions[0]['label']))->toBeLessThanOrEqual(63)
         ->and(mb_strlen($extensions[0]['value']))->toBeLessThanOrEqual(203)
         ->and($extensions[0])->not->toHaveKey('icon');
+});
+
+it('refuses plain http links when the site is on https', function () {
+    config()->set('app.url', 'https://plannerate.test');
+    Rastro::extend(new class implements Extension
+    {
+        public function key(): string
+        {
+            return 'link';
+        }
+
+        public function for(?Authenticatable $user, Request $request): array
+        {
+            return [ExtensionItem::link('Abrir', 'http://plannerate.test/x'), ExtensionItem::link('Seguro', 'https://plannerate.test/y')];
+        }
+    });
+
+    $this->actingAs(new GenericUser(['id' => 7, 'name' => 'Maria']))
+        ->postJson('https://plannerate.test/support/widget/conversations', ['name' => 'Maria', 'message' => 'Oi'])
+        ->assertCreated();
+
+    expect(array_column(sentExtensions(), 'url'))->toBe(['https://plannerate.test/y']);
 });

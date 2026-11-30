@@ -138,7 +138,8 @@ class ExtensionRegistry
 
     /**
      * Only this site: a path becomes absolute here; an absolute URL must be
-     * `https://` on this host, the app's host or one of their subdomains.
+     * on this host, the app's host or one of their subdomains, and `https://`
+     * unless this site itself is served over http.
      */
     protected function url(string $url, Request $request): ?string
     {
@@ -154,7 +155,10 @@ class ExtensionRegistry
 
         $parts = parse_url($url);
 
-        if ($parts === false || ($parts['scheme'] ?? '') !== 'https' || empty($parts['host']) || isset($parts['user'])) {
+        // `http://` only when this site itself is on http (a local environment).
+        $schemes = $request->isSecure() ? ['https'] : ['https', 'http'];
+
+        if ($parts === false || ! in_array($parts['scheme'] ?? '', $schemes, true) || empty($parts['host']) || isset($parts['user'])) {
             return null;
         }
 
