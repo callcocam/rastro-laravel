@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 /**
  * The widget's endpoints on the client site. The
@@ -99,6 +100,10 @@ class WidgetRelayController extends Controller
                 : [];
             // Worked out here, never taken from the browser.
             $body['extensions'] = $this->extensions->for($request->user(), $request);
+            // Where the central may read this site's log (signed), when that is on.
+            $body['logs_url'] = config('rastro.logs.enabled', false) && Route::has(config('rastro.widget.name', 'rastro.widget').'.logs')
+                ? route(config('rastro.widget.name', 'rastro.widget').'.logs')
+                : null;
         }
 
         $response = $this->central->send($method, $path, $body, array_filter([

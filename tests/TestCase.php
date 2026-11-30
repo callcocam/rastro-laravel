@@ -25,5 +25,6 @@ abstract class TestCase extends Orchestra
 
         $config->set('rastro.url', 'https://central.test/support/api');
         $config->set('rastro.key', 'central-key');
+        $config->set('rastro.logs.enabled', true);
     }
 }

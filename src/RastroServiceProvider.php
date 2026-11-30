@@ -10,6 +10,7 @@ use Callcocam\Rastro\Context\RecordServerTrail;
 use Callcocam\Rastro\Context\Sanitizer;
 use Callcocam\Rastro\Context\ServerTrail;
 use Callcocam\Rastro\Extensions\ExtensionRegistry;
+use Callcocam\Rastro\Http\LogsController;
 use Callcocam\Rastro\Http\WidgetRelayController;
 use Callcocam\Rastro\Http\WidgetScriptController;
 use Illuminate\Log\Events\MessageLogged;
@@ -72,8 +73,21 @@ class RastroServiceProvider extends ServiceProvider
         $script = Route::get(trim((string) $config->get('rastro.widget.prefix', 'support/widget'), '/').'/rastro-widget.js', WidgetScriptController::class)
             ->name($config->get('rastro.widget.name', 'rastro.widget').'.script');
 
-        if ($domain = $config->get('rastro.widget.domain')) {
+        $domain = $config->get('rastro.widget.domain');
+
+        if ($domain) {
             $script->domain($domain);
+        }
+
+        // The log, for the central only (signed requests): no session, its own throttle.
+        if ($config->get('rastro.logs.enabled', false)) {
+            $logs = Route::get(trim((string) $config->get('rastro.widget.prefix', 'support/widget'), '/').'/logs', LogsController::class)
+                ->middleware((array) $config->get('rastro.logs.middleware', ['throttle:10,1']))
+                ->name($config->get('rastro.widget.name', 'rastro.widget').'.logs');
+
+            if ($domain) {
+                $logs->domain($domain);
+            }
         }
 
         Route::group(array_filter([

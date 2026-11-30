@@ -66,6 +66,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | This site's Laravel log, for the support agent
+    |--------------------------------------------------------------------------
+    |
+    | Off by default. On, the central can read recent entries on demand,
+    | signed with a secret derived from RASTRO_KEY (nothing new in .env):
+    | only files right inside storage/logs, from `min_level` up, within
+    | `hours`, masked (hidden keys, e-mails, documents, tokens, URL queries,
+    | environment values) and with only the project's own stack frames.
+    | Nothing read here is stored by the central.
+    |
+    */
+
+    'logs' => [
+        'enabled' => (bool) env('RASTRO_LOGS', false),
+        'files' => ['laravel*.log'],
+        'min_level' => env('RASTRO_LOGS_LEVEL', 'warning'),
+        'hours' => (int) env('RASTRO_LOGS_HOURS', 24),
+        'max_entries' => 50,
+        'max_chars' => 2000,
+        'middleware' => ['throttle:10,1'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Project reading (php artisan rastro:scan)
     |--------------------------------------------------------------------------
     |
