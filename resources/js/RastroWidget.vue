@@ -1372,63 +1372,92 @@ function time(iso: string): string {
     );
 }
 
+/*
+ * The launcher is a round icon, so it does not cover the site's own buttons
+ * (a footer "Save", a bottom bar). On hover or keyboard focus it opens to
+ * show its text; the text is always in the button for screen readers.
+ */
 .wsw-launcher {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 12px 18px;
+    justify-content: center;
+    gap: 0;
+    min-width: 48px;
+    height: 48px;
+    padding: 0 13px;
     border: 0;
     border-radius: 999px;
     background: var(--_wsw-accent);
     color: var(--_wsw-accent-text);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
     cursor: pointer;
     font: inherit;
     font-weight: 600;
+    transition:
+        gap 0.2s ease,
+        padding 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .wsw-launcher-icon {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
 }
 
-/*
- * On a phone the launcher is only the round icon, so it does not cover the
- * site's own buttons; the text stays as its label for screen readers.
- */
+.wsw-launcher-text {
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+    transition:
+        max-width 0.25s ease,
+        opacity 0.2s ease;
+}
+
+.wsw-launcher:hover,
+.wsw-launcher:focus-visible {
+    gap: 8px;
+    padding: 0 18px 0 14px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+}
+
+.wsw-launcher:hover .wsw-launcher-text,
+.wsw-launcher:focus-visible .wsw-launcher-text {
+    max-width: 240px;
+    opacity: 1;
+}
+
+.wsw-launcher .wsw-badge {
+    top: -4px;
+    right: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wsw-launcher,
+    .wsw-launcher-text {
+        transition: none;
+    }
+}
+
+/* On a phone (a tap has no hover) the launcher stays the round icon. */
 @media (max-width: 640px) {
     .wsw {
         --_wsw-side: var(--wsw-side, 12px);
         --_wsw-bottom: var(--wsw-bottom, 12px);
     }
 
-    .wsw-launcher {
-        justify-content: center;
-        width: 48px;
-        height: 48px;
-        padding: 0;
-        box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+    .wsw-launcher:hover,
+    .wsw-launcher:focus-visible {
+        gap: 0;
+        padding: 0 13px;
     }
 
-    .wsw-launcher-icon {
-        width: 22px;
-        height: 22px;
-    }
-
-    .wsw-launcher-text {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
-    .wsw-launcher .wsw-badge {
-        top: -4px;
-        right: -4px;
+    .wsw-launcher:hover .wsw-launcher-text,
+    .wsw-launcher:focus-visible .wsw-launcher-text {
+        max-width: 0;
+        opacity: 0;
     }
 
     .wsw-panel.wsw-panel {

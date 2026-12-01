@@ -45,9 +45,10 @@ picked in the panel. Set only what you need; the rest falls back.
 | `--wsw-bottom` | Distance from the bottom of the screen (default `16px`, `12px` on phones) |
 | `--wsw-side` | Distance from the right (or left) edge (default `16px`, `12px` on phones) |
 
-On screens up to 640px wide the launcher is only a round 48px icon, so it
-covers less of the page. If it still sits on top of a bar of the site (a
-fixed "Save" footer, a bottom menu), lift it on phones only:
+The launcher is a round 48px icon, so it covers little of the page; on
+hover or keyboard focus it opens to show its text (on phones it stays the
+icon). If it still sits on top of a bar of the site (a fixed "Save" footer,
+a bottom menu), lift it, on every screen or on phones only:
 
 ```css
 @media (max-width: 640px) {

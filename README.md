@@ -303,7 +303,7 @@ Para seguir as cores do seu sistema, defina as variáveis `--wsw-*` no CSS do se
 }
 ```
 
-No celular (telas de até 640px), o botão vira só um ícone redondo de 48px. Se ele ainda ficar em cima de uma barra fixa do seu sistema, como um rodapé com "Salvar", suba o botão só no celular:
+O botão é um ícone redondo de 48px, para cobrir pouco da tela; ao passar o mouse (ou chegar nele pelo Tab) ele abre e mostra o texto. No celular fica sempre só o ícone. Se ele ainda ficar em cima de uma barra fixa do seu sistema, como um rodapé com "Salvar", suba o botão (em todas as telas ou, como no exemplo, só no celular):
 
 ```css
 @media (max-width: 640px) {
