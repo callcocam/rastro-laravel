@@ -7,6 +7,12 @@ import {
     ref,
     watch,
 } from 'vue';
+import { openChatSocket } from './chatRealtime';
+import type {
+    ChatRealtimeConfig,
+    ChatSocket,
+    ChatSocketStatus,
+} from './chatRealtime';
 
 /*
  * The support chat button + panel for the site. Drop it once in a layout:
@@ -67,6 +73,8 @@ interface Config {
     user: { name: string; email: string } | null;
     max_length: number;
     poll_ms: number;
+    /** Where to open the socket; null or absent keeps the chat on polling. */
+    realtime?: ChatRealtimeConfig | null;
     /** Chosen in the central's panel ("Chat do site"); absent on older centrals. */
     theme?: Theme | null;
 }
@@ -609,11 +617,8 @@ function xsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-async function call<T>(
-    method: 'GET' | 'POST',
-    path: string,
-    body?: unknown,
-): Promise<T> {
+/** What every call to the central carries: who the site is and whose chat it is. */
+function requestHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
@@ -625,12 +630,22 @@ async function call<T>(
         headers['X-XSRF-TOKEN'] = xsrfToken();
     }
 
-    if (body !== undefined) {
-        headers['Content-Type'] = 'application/json';
-    }
-
     if (token.value) {
         headers['X-Support-Token'] = token.value;
+    }
+
+    return headers;
+}
+
+async function call<T>(
+    method: 'GET' | 'POST',
+    path: string,
+    body?: unknown,
+): Promise<T> {
+    const headers = requestHeaders();
+
+    if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
     }
 
     const init: RequestInit = {
@@ -842,18 +857,82 @@ watch(
     },
 );
 
+/*
+ * Real time: while the conversation is open and the central handed out a
+ * socket address, a nudge on its private channel makes the chat look again.
+ * Not connected (or any failure) is just the polling below, as before.
+ */
+const socketStatus = ref<ChatSocketStatus | 'off'>('off');
+let socket: ChatSocket | null = null;
+let nudge: ReturnType<typeof setTimeout> | undefined;
+
+function connectSocket() {
+    const realtime = config.value?.realtime;
+
+    if (socket || !realtime || !state.value || !token.value) {
+        return;
+    }
+
+    socket = openChatSocket({
+        config: realtime,
+        conversationId: state.value.id,
+        authEndpoint: props.endpoint.replace(/\/$/, '') + '/realtime/auth',
+        headers: requestHeaders,
+        onChange: () => {
+            clearTimeout(nudge);
+            nudge = setTimeout(refresh, 150);
+        },
+        onStatus: (status) => {
+            const wasLive = socketStatus.value === 'live';
+            socketStatus.value = status;
+
+            // Whatever happened while it was down shows up on reconnecting.
+            if (status === 'live' && !wasLive) {
+                refresh();
+            }
+
+            schedule();
+        },
+    });
+}
+
+function disconnectSocket() {
+    clearTimeout(nudge);
+    socket?.close();
+    socket = null;
+    socketStatus.value = 'off';
+}
+
+// A string, so a refresh that brings the same conversation does not reconnect.
+watch(
+    () =>
+        state.value && token.value && state.value.status === 'open'
+            ? state.value.id
+            : null,
+    (id) => {
+        disconnectSocket();
+
+        if (id) {
+            connectSocket();
+        }
+    },
+);
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function schedule() {
     clearTimeout(timer);
 
     const base = config.value?.poll_ms ?? 3000;
-    // Slower while the panel is collapsed or the tab is hidden; still enough to
+    // With the socket up, polling is only a safety net. Without it, slower
+    // while the panel is collapsed or the tab is hidden; still enough to
     // light the unread badge.
     const delay =
-        expanded.value && document.visibilityState === 'visible'
-            ? base
-            : base * 5;
+        socketStatus.value === 'live' && config.value?.realtime
+            ? config.value.realtime.poll_ms_connected
+            : expanded.value && document.visibilityState === 'visible'
+              ? base
+              : base * 5;
 
     timer = setTimeout(async () => {
         if (state.value?.status === 'open') {
@@ -920,6 +999,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
     clearTimeout(timer);
+    disconnectSocket();
 
     for (const [name, handler] of outsideEvents) {
         window.removeEventListener(name, handler);
